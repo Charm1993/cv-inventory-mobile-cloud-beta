@@ -87,6 +87,7 @@ function switchPage(id) {
   if (id === 'orderPage') renderOrder();
   if (id === 'savedPage') renderOrdersPage();
   if (id === 'settingsPage') renderSettings();
+  if (id === 'purchasePage') { renderPurchase(); loadPurchases(); }
 }
 
 document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
@@ -97,6 +98,7 @@ async function configureClient() {
   }
   try {
     if (realtimeChannel && cloudClient) await cloudClient.removeChannel(realtimeChannel).catch(() => {});
+    realtimeChannel=null;
     cloudClient = window.supabase.createClient(config.url.trim(), config.key.trim(), {
       auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
     });
@@ -130,7 +132,7 @@ async function reloadCloudData() {
     const [invRes, custRes, orderRes] = await Promise.all([
       cloudClient.from('cv_inventory_items').select('*').eq('is_active', true).order('name'),
       cloudClient.from('cv_customers').select('*').eq('is_active', true).order('name'),
-      cloudClient.from('cv_mobile_orders').select('id,mobile_order_id,customer_name,order_date,due_date,total_amount,sync_status,desktop_order_number,created_at').order('created_at',{ascending:false}).limit(50)
+      cloudClient.from('cv_mobile_orders').select('id,mobile_order_id,customer_name,order_date,due_date,total_amount,sync_status,desktop_order_number,desktop_status,created_at').order('created_at',{ascending:false}).limit(50)
     ]);
     if (invRes.error) throw invRes.error;
     if (custRes.error) throw custRes.error;
@@ -143,11 +145,12 @@ async function reloadCloudData() {
     await subscribeRealtime();
     updateStatus();
     renderInventory(); renderCustomers(); renderOrdersPage();
+    if (currentPage === 'purchasePage') { renderPurchase(); loadPurchases(); }
     await syncPendingOrders();
     return true;
   } catch (err) {
     console.error(err);
-    if (isNetworkError(err)) updateStatus();
+    if (isNetworkError(err) && !navigator.onLine) updateStatus();
     else setCloudStatus('bad', 'SYNC ERROR', err.message || 'Unable to load cloud data');
     return false;
   }
@@ -155,10 +158,12 @@ async function reloadCloudData() {
 
 async function subscribeRealtime() {
   if (!cloudClient || !session || !shop) return;
-  if (realtimeChannel) await cloudClient.removeChannel(realtimeChannel).catch(() => {});
+  if (realtimeChannel) return;
   realtimeChannel = cloudClient.channel(`cv-mobile-${shop.id}`)
     .on('postgres_changes',{event:'*',schema:'public',table:'cv_inventory_items',filter:`shop_id=eq.${shop.id}`},() => scheduleReload(250))
+    .on('postgres_changes',{event:'*',schema:'public',table:'cv_customers',filter:`shop_id=eq.${shop.id}`},() => scheduleReload(250))
     .on('postgres_changes',{event:'*',schema:'public',table:'cv_mobile_orders',filter:`shop_id=eq.${shop.id}`},() => scheduleReload(250))
+    .on('postgres_changes',{event:'*',schema:'public',table:'cv_mobile_purchases',filter:`shop_id=eq.${shop.id}`},() => { if(currentPage==='purchasePage')loadPurchases(); })
     .subscribe();
 }
 
@@ -311,27 +316,34 @@ function queueOfflineOrder(order, reason='Offline') {
   save(STORAGE.pending,pendingOrders); renderOrdersPage(); updateStatus();
 }
 
+let syncingPending = false;
 async function syncPendingOrders() {
-  if (!navigator.onLine || !cloudClient || !session || !pendingOrders.length) { renderOrdersPage(); return; }
-  const remaining = [];
-  for (const order of pendingOrders) {
-    try {
-      const { error } = await cloudClient.rpc('cv_submit_mobile_order',{p_order:order});
-      if (error) throw error;
-    } catch (err) {
-      remaining.push({...order,last_error:err.message || String(err)});
-      if (isNetworkError(err)) break;
+  if (syncingPending || !navigator.onLine || !cloudClient || !session || !pendingOrders.length) { renderOrdersPage(); return; }
+  syncingPending = true;
+  let changed = false;
+  try {
+    for (const order of [...pendingOrders]) {
+      try {
+        const { error } = await cloudClient.rpc('cv_submit_mobile_order',{p_order:order});
+        if (error) throw error;
+        pendingOrders = pendingOrders.filter(o => o.mobile_order_id !== order.mobile_order_id);
+        save(STORAGE.pending,pendingOrders); changed = true;
+      } catch (err) {
+        pendingOrders = pendingOrders.map(o => o.mobile_order_id === order.mobile_order_id ? {...o,last_error:err.message || String(err)} : o);
+        save(STORAGE.pending,pendingOrders);
+        if (isNetworkError(err)) break;
+      }
     }
-  }
-  pendingOrders = remaining; save(STORAGE.pending,pendingOrders); renderOrdersPage(); renderInventory();
-  if (!pendingOrders.length) await reloadCloudData();
+    renderOrdersPage(); renderInventory();
+    if (changed) await reloadCloudData();
+  } finally { syncingPending = false; }
 }
 
 function renderOrdersPage() {
   $('pendingCount').textContent = pendingOrders.length;
   $('pendingOrders').innerHTML = pendingOrders.length ? pendingOrders.map((o,idx) => { const t=orderTotals(o); return `<article class="order-card"><div class="row"><div class="grow"><h3>${esc(o.mobile_order_id)}</h3><div class="muted small">${esc(o.customer?.name||'Walk-in')} • ${money(t.total)} • ${o.items.length} line(s)</div>${o.last_error?`<div class="small" style="color:#ffd473">${esc(o.last_error)}</div>`:''}</div><button class="btn danger" data-delete-pending="${idx}">Remove</button></div></article>`; }).join('') : '<div class="empty">No offline orders waiting to sync.</div>';
   document.querySelectorAll('[data-delete-pending]').forEach(btn => btn.onclick = () => { if(confirm('Remove this queued order from the tablet?')) { pendingOrders.splice(Number(btn.dataset.deletePending),1); save(STORAGE.pending,pendingOrders); renderOrdersPage(); renderInventory(); } });
-  $('cloudOrders').innerHTML = cloudOrders.length ? cloudOrders.map(o => `<article class="order-card"><div class="row"><div class="grow"><h3>${esc(o.mobile_order_id)}</h3><div class="muted small">${esc(o.customer_name||'Walk-in')} • ${money(o.total_amount)} • ${esc(o.order_date||'')}</div><div class="meta"><span class="chip ${o.sync_status==='synced_to_desktop'?'good':o.sync_status==='cancelled'?'bad':'warn'}">${esc(o.sync_status.replaceAll('_',' '))}</span>${o.desktop_order_number?`<span class="chip">PC: ${esc(o.desktop_order_number)}</span>`:''}</div></div>${o.sync_status==='submitted'?`<button class="btn danger" data-cancel-cloud="${o.id}">Cancel</button>`:''}</div></article>`).join('') : '<div class="empty">No cloud orders yet.</div>';
+  $('cloudOrders').innerHTML = cloudOrders.length ? cloudOrders.map(o => `<article class="order-card"><div class="row"><div class="grow"><h3>${esc(o.mobile_order_id)}</h3><div class="muted small">${esc(o.customer_name||'Walk-in')} • ${money(o.total_amount)} • ${esc(o.order_date||'')}</div><div class="meta"><span class="chip ${o.sync_status==='synced_to_desktop'?'good':o.sync_status==='cancelled'?'bad':'warn'}">${esc(o.sync_status.replaceAll('_',' '))}</span>${o.desktop_order_number?`<span class="chip">PC: ${esc(o.desktop_order_number)}</span>`:''}${o.desktop_status?`<span class="chip">${esc(o.desktop_status)}</span>`:''}</div></div>${o.sync_status==='submitted'?`<button class="btn danger" data-cancel-cloud="${o.id}">Cancel</button>`:''}</div></article>`).join('') : '<div class="empty">No cloud orders yet.</div>';
   document.querySelectorAll('[data-cancel-cloud]').forEach(btn => btn.onclick = async () => { if (!confirm('Cancel this cloud order before the PC receives it?')) return; try { const {error}=await cloudClient.rpc('cv_cancel_mobile_order',{p_order_id:btn.dataset.cancelCloud}); if(error)throw error; await reloadCloudData(); } catch(err){ alert(err.message||err); } });
 }
 $('syncQueueBtn').onclick = syncPendingOrders;
@@ -346,13 +358,13 @@ function renderSettings() {
 
 $('saveCloudConfigBtn').onclick = async () => {
   const url = $('supabaseUrl').value.trim().replace(/\/$/,''); const key = $('supabaseKey').value.trim();
-  if (!/^https:\/\/.+\.supabase\.co$/i.test(url)) return alert('Enter the Supabase Project URL from your project settings.');
-  if (!key) return alert('Enter the Supabase publishable key.');
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) return alert('Enter the Supabase Project URL from your project settings.');
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return alert('Enter the Supabase publishable key, not a secret or service key.');
   config={url,key}; save(STORAGE.config,config); await configureClient(); alert('Cloud connection saved on this device.');
 };
 $('clearCloudConfigBtn').onclick = async () => { if(!confirm('Remove the Supabase connection from this tablet? Cached data and queued orders will remain.'))return; if(cloudClient)await cloudClient.auth.signOut().catch(()=>{}); localStorage.removeItem(STORAGE.config); config={url:'',key:''}; cloudClient=null;session=null;shop=null;updateStatus();renderSettings(); };
 $('signInBtn').onclick = async () => { if(!cloudClient)return alert('Save the Supabase connection first.'); const email=$('loginEmail').value.trim(),password=$('loginPassword').value; if(!email||!password)return alert('Enter your email and password.'); try { const {data,error}=await cloudClient.auth.signInWithPassword({email,password}); if(error)throw error; session=data.session; await reloadCloudData(); alert('Signed in.'); } catch(err){alert(err.message||err);} };
-$('signOutBtn').onclick = async () => { if(cloudClient)await cloudClient.auth.signOut(); session=null;shop=null;updateStatus();renderSettings(); };
+$('signOutBtn').onclick = async () => { if(cloudClient){if(realtimeChannel)await cloudClient.removeChannel(realtimeChannel).catch(()=>{});realtimeChannel=null;await cloudClient.auth.signOut();} session=null;shop=null;updateStatus();renderSettings(); };
 
 function readJson(file) { return new Promise((resolve,reject) => { const r=new FileReader(); r.onload=()=>{try{resolve(JSON.parse(r.result));}catch(e){reject(e);}}; r.onerror=reject; r.readAsText(file); }); }
 $('importSnapshotBtn').onclick = () => $('snapshotFile').click();
@@ -375,5 +387,88 @@ window.addEventListener('online', async () => { updateStatus(); if(session) { aw
 window.addEventListener('offline', () => updateStatus());
 
 if ('serviceWorker' in navigator) window.addEventListener('load',() => navigator.serviceWorker.register('./sw.js').catch(console.error));
+
+// Purchases are recorded only as requests; PC approval is required to receive stock.
+const purchasePendingKey='cv_mobile_purchase_unconfirmed_v021';
+let purchasePending=load(purchasePendingKey,null);
+let purchaseLines=[];
+$('purchaseDate').value=today();
+function renderPurchase() {
+  const selected=$('purchasePicker').value;
+  $('purchasePicker').innerHTML='<option value="">New / unlisted SKU</option>'+inventory.map(i=>`<option value="${esc(i.id)}">${esc([i.sku,i.name,i.color,i.size].filter(Boolean).join(' — '))}</option>`).join('');
+  if (inventory.some(i=>i.id===selected)) $('purchasePicker').value=selected;
+  $('purchaseFormPanel').classList.toggle('hidden',!!purchasePending);
+  $('purchaseRetryPanel').classList.toggle('hidden',!purchasePending);
+  renderPurchaseLines();
+}
+$('purchasePicker').onchange=()=>{
+  const item=inventory.find(i=>i.id===$('purchasePicker').value);
+  $('purchaseSku').value=item?.sku||'';
+  $('purchaseDescription').value=item?[item.name,item.color,item.size].filter(Boolean).join(' '):'';
+};
+function numericInput(id) {
+  const raw=$(id).value;
+  const v=Number(raw||0);
+  if (!Number.isFinite(v)||v<0||v>10000000) throw new Error('Enter a valid nonnegative amount.');
+  return Math.round(v*100)/100;
+}
+function renderPurchaseLines() {
+  $('purchaseLines').innerHTML=purchaseLines.map((l,i)=>`<div class="line"><div><strong>${esc(l.sku)} — ${esc(l.description)}</strong><div class="muted">${l.quantity} × ${money(l.unit_cost)}</div><button class="btn danger" data-remove-purchase="${i}">Remove</button></div><strong>${money(l.quantity*l.unit_cost)}</strong></div>`).join('');
+  document.querySelectorAll('[data-remove-purchase]').forEach(b=>b.onclick=()=>{purchaseLines.splice(Number(b.dataset.removePurchase),1);renderPurchaseLines();});
+  const subtotal=purchaseLines.reduce((t,l)=>t+l.quantity*l.unit_cost,0);
+  let total=subtotal;
+  try { total+=numericInput('purchaseTax')+numericInput('purchaseShipping')-numericInput('purchaseDiscount'); } catch {}
+  $('purchaseTotal').textContent='Total: '+money(total);
+}
+['purchaseTax','purchaseShipping','purchaseDiscount'].forEach(id=>$(id).oninput=renderPurchaseLines);
+$('addPurchaseLine').onclick=()=>{
+  try {
+    const item=inventory.find(i=>i.id===$('purchasePicker').value);
+    const sku=$('purchaseSku').value.trim(),description=$('purchaseDescription').value.trim(),qty=Number($('purchaseQty').value);
+    if(!sku||!description||!Number.isInteger(qty)||qty<1||qty>100000||$('purchaseCost').value==='')throw new Error('Enter SKU, description, quantity and unit cost.');
+    if(item && sku!==item.sku) throw new Error('SKU must match the selected item. Choose New / unlisted SKU to enter a new one.');
+    purchaseLines.push({desktop_item_id:item?.desktop_item_id||null,sku,description,quantity:qty,unit_cost:numericInput('purchaseCost')});
+    $('purchasePicker').value='';$('purchaseSku').value='';$('purchaseDescription').value='';$('purchaseQty').value=1;$('purchaseCost').value='';
+    renderPurchaseLines();
+  }catch(e){alert(e.message);}
+};
+async function loadPurchases() {
+  if (!cloudClient||!session||!navigator.onLine) { $('purchaseHistory').textContent='Connect to load purchase requests.'; return; }
+  try {
+    const {data,error}=await cloudClient.from('cv_mobile_purchases').select('mobile_purchase_id,payload,status,desktop_record_number,created_at').order('created_at',{ascending:false}).limit(50);
+    if(error)throw error;
+    $('purchaseHistory').innerHTML=(data||[]).map(p=>`<article class="order-card"><h3>${esc(p.payload.vendor||'Purchase')}</h3><div class="muted small">${esc(p.mobile_purchase_id)} · ${esc(p.payload.purchase_date)}</div><div class="meta"><span class="chip">${esc(p.status)}</span>${p.desktop_record_number?`<span class="chip">PC: ${esc(p.desktop_record_number)}</span>`:''}</div></article>`).join('')||'<div class="empty">No purchase requests yet.</div>';
+  } catch(e){$('purchaseHistory').textContent='Unable to load purchases. Verify desktop migration 003.';}
+}
+let purchaseSending=false;
+async function sendPurchase() {
+  if(purchaseSending||!purchasePending)return;
+  if(!cloudClient||!session||!navigator.onLine)return alert('Connect and sign in to submit purchases.');
+  // Prevent an uncertain request being retried to a different shop.
+  if(purchasePending.shop_id!==shop?.id)return alert('Sign in to the original CV shop to retry this request.');
+  purchaseSending=true;$('retryPurchase').disabled=true;
+  try {
+    const {error}=await cloudClient.rpc('cv_submit_mobile_purchase',{p_purchase:purchasePending.payload});
+    if(error)throw error;
+    purchasePending=null;localStorage.removeItem(purchasePendingKey);purchaseLines=[];
+    ['purchaseVendor','purchaseInvoice','purchaseNotes'].forEach(id=>$(id).value='');
+    ['purchaseTax','purchaseShipping','purchaseDiscount'].forEach(id=>$(id).value='0');
+    renderPurchase();await loadPurchases();alert('Purchase submitted. Approve it on the PC to receive inventory.');
+  }catch(e){alert('Submission not confirmed. The request is saved; retry it when connected.');}
+  finally{purchaseSending=false;$('retryPurchase').disabled=false;}
+}
+$('submitPurchase').onclick=()=>{
+  try {
+    if(!cloudClient||!session||!navigator.onLine||!shop)return alert('Connect and sign in first.');
+    const vendor=$('purchaseVendor').value.trim();
+    if(!vendor||!purchaseLines.length||!$('purchaseDate').value)throw new Error('Enter vendor, date and at least one purchase line.');
+    const tax=numericInput('purchaseTax'),shipping=numericInput('purchaseShipping'),discount=numericInput('purchaseDiscount');
+    if(discount>purchaseLines.reduce((s,l)=>s+l.quantity*l.unit_cost,0)+tax+shipping)throw new Error('Discount exceeds purchase total.');
+    const payload={mobile_purchase_id:'PUR-'+uid(),vendor,purchase_date:$('purchaseDate').value,invoice_number:$('purchaseInvoice').value.trim(),items:purchaseLines,tax,shipping,discount,notes:$('purchaseNotes').value.trim()};
+    purchasePending={shop_id:shop.id,payload};save(purchasePendingKey,purchasePending);renderPurchase();sendPurchase();
+  }catch(e){alert(e.message);}
+};
+$('retryPurchase').onclick=sendPurchase;
+$('refreshPurchases').onclick=loadPurchases;
 
 (async function boot(){ renderSettings(); renderInventory(); renderOrder(); renderOrdersPage(); updateStatus(); await configureClient(); })();

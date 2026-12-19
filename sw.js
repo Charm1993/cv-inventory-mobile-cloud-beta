@@ -1,4 +1,4 @@
-const CACHE='cv-mobile-cloud-beta-v020';
+const CACHE='cv-mobile-cloud-beta-v021';
 const CORE=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./watermark.png'];
 const SUPABASE_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -7,7 +7,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   try{const r=await fetch(SUPABASE_LIB);if(r.ok)await cache.put(SUPABASE_LIB,r.clone());}catch(_e){}
   await self.skipWaiting();
 })()));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('cv-mobile-cloud-beta-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);

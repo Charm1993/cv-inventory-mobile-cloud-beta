@@ -13,7 +13,7 @@
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.2.0</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.2.1</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -69,6 +69,28 @@
       <div id="cloudOrders" class="card-list"></div>
     </section>
 
+    <section id="purchasePage" class="page">
+      <div class="page-head"><div><h1>Purchases</h1><p>Send purchases to your PC for approval before inventory changes.</p></div><button id="refreshPurchases" class="btn secondary">Refresh</button></div>
+      <div class="panel" id="purchaseFormPanel">
+        <label>Vendor<input id="purchaseVendor" placeholder="Michaels, supplier…" /></label>
+        <div class="two"><label>Date<input id="purchaseDate" type="date" /></label><label>Receipt / invoice #<input id="purchaseInvoice" /></label></div>
+        <label>Existing inventory item<select id="purchasePicker"></select></label>
+        <div class="two"><label>SKU<input id="purchaseSku" placeholder="Required for new items" /></label><label>Description<input id="purchaseDescription" /></label></div>
+        <div class="two"><label>Quantity<input id="purchaseQty" type="number" min="1" step="1" value="1" /></label><label>Unit cost<input id="purchaseCost" type="number" min="0" step="0.01" /></label></div>
+        <button id="addPurchaseLine" class="btn secondary">Add Purchase Line</button>
+        <div id="purchaseLines"></div>
+        <div class="two"><label>Tax ($)<input id="purchaseTax" type="number" min="0" step="0.01" value="0" /></label><label>Shipping ($)<input id="purchaseShipping" type="number" min="0" step="0.01" value="0" /></label></div>
+        <label>Discount ($)<input id="purchaseDiscount" type="number" min="0" step="0.01" value="0" /></label>
+        <label>Notes<textarea id="purchaseNotes" rows="2" placeholder="New item brand, color, size…"></textarea></label>
+        <div id="purchaseTotal" class="summary"></div>
+        <button id="submitPurchase" class="btn primary wide">Submit for PC Approval</button>
+        <p class="hint">For a new SKU, add the new inventory item with zero stock on the PC before approving. Purchases require an internet connection.</p>
+      </div>
+      <div id="purchaseRetryPanel" class="panel hidden"><h2>Unconfirmed purchase</h2><p class="muted">Your request is saved on this phone. Retry the same request to avoid duplicates.</p><button id="retryPurchase" class="btn primary">Retry submission</button></div>
+      <h2>Recent purchase requests</h2>
+      <div id="purchaseHistory" class="card-list"></div>
+    </section>
+
     <section id="settingsPage" class="page">
       <div class="page-head"><div><h1>Cloud Settings</h1><p>Connection values stay on this device and are not uploaded to GitHub.</p></div></div>
       <div class="panel">
@@ -89,7 +111,7 @@
       </div>
       <div class="panel">
         <h2>Bootstrap / Test Cloud</h2>
-        <p class="muted">Until the Windows cloud bridge is installed, you can seed Supabase with your current desktop Mobile Snapshot to test live inventory.</p>
+        <p class="muted">Snapshot import is for initial testing only. Once the PC is registered, use the Windows Cloud Sync panel instead.</p>
         <input id="snapshotFile" type="file" accept="application/json,.json" hidden />
         <button id="importSnapshotBtn" class="btn">Import Desktop Snapshot to Cloud</button>
         <button id="forceSyncBtn" class="btn secondary">Reload Cloud Data</button>
@@ -105,6 +127,7 @@
     <button class="nav-btn active" data-page="inventoryPage">Inventory</button>
     <button class="nav-btn" data-page="orderPage">Order</button>
     <button class="nav-btn" data-page="savedPage">Orders</button>
+    <button class="nav-btn" data-page="purchasePage">Purchases</button>
     <button class="nav-btn" data-page="settingsPage">Settings</button>
   </nav>
 
