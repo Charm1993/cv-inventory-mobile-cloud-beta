@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v022.css" />
+  <link rel="stylesheet" href="styles-v030.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.2.2</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.3.0</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -40,7 +40,7 @@
     <section id="orderPage" class="page">
       <div class="page-head"><div><h1>New Order</h1><p id="orderIdText"></p></div><button id="newOrderBtn" class="btn secondary">Clear / New</button></div>
       <div class="panel">
-        <label>Customer<select id="customerSelect"></select></label>
+        <label>Customer<select id="customerSelect"></select></label><button id="addOrderCustomerBtn" class="btn secondary">+ Add New Customer</button>
         <div class="two"><label>Name<input id="customerName" /></label><label>Phone<input id="customerPhone" inputmode="tel" /></label></div>
         <label>Email<input id="customerEmail" type="email" /></label>
         <div class="two"><label>Order Date<input id="orderDate" type="date" /></label><label>Due Date<input id="dueDate" type="date" /></label></div>
@@ -91,6 +91,13 @@
       <div id="purchaseHistory" class="card-list"></div>
     </section>
 
+    <section id="customerPage" class="page">
+      <div class="page-head"><div><h1>Customers</h1><p>Manage contact details and view synced order history.</p></div><button id="newCustomerBtn" class="btn primary">+ New Customer</button></div>
+      <input id="customerSearch" placeholder="Search name, phone, email, address…" aria-label="Search customers"/>
+      <div class="section-title customer-heading"><h2>Customer requests <span class="count-badge" id="customerQueueCount">0</span></h2><button id="syncCustomersBtn" class="btn secondary">Sync</button></div>
+      <div id="customerQueueList" class="card-list"></div>
+      <h2>Customer directory</h2><div id="customerList" class="card-list"></div>
+    </section>
     <section id="settingsPage" class="page">
       <div class="page-head"><div><h1>Cloud Settings</h1><p>Connection values stay on this device and are not uploaded to GitHub.</p></div></div>
       <div class="panel">
@@ -128,9 +135,29 @@
     <button class="nav-btn" data-page="orderPage">Order</button>
     <button class="nav-btn" data-page="savedPage">Orders</button>
     <button class="nav-btn" data-page="purchasePage">Purchases</button>
+    <button class="nav-btn" data-page="customerPage">Customers</button>
     <button class="nav-btn" data-page="settingsPage">Settings</button>
   </nav>
 
+  <dialog id="customerForm">
+    <div class="dialog-head"><h2 id="customerFormTitle">New Customer</h2><button id="cancelCustomerBtn" class="icon-btn" aria-label="Close">×</button></div>
+    <label>Full name *<input id="cf_name" autocomplete="name" maxlength="200"/></label>
+    <div class="two"><label>Phone<input id="cf_phone" type="tel" autocomplete="tel"/></label><label>Email<input id="cf_email" type="email" autocomplete="email"/></label></div>
+    <label>Address<input id="cf_address" autocomplete="street-address"/></label>
+    <div class="two"><label>City<input id="cf_city" autocomplete="address-level2"/></label><label>State<input id="cf_state" autocomplete="address-level1"/></label></div>
+    <label>Postal code<input id="cf_postal_code" autocomplete="postal-code"/></label>
+    <label id="cf_notes_label">Company / customer notes (optional)<textarea id="cf_notes" rows="3" maxlength="2000"></textarea></label>
+    <p class="purchase-message" id="customerFormError" role="status" aria-live="polite"></p>
+    <button id="saveCustomerBtn" class="btn primary wide">Save Customer</button>
+    <p class="hint">New customers and edits sync automatically to the PC. Conflicting records will be flagged.</p>
+  </dialog>
+  <dialog id="customerDetail">
+    <div class="dialog-head"><h2 id="customerDetailName"></h2><button id="closeCustomerDetail" class="icon-btn" aria-label="Close">×</button></div>
+    <p id="customerDetailContact" class="customer-contact muted"></p>
+    <div class="summary-row total"><strong>Outstanding balance</strong><strong id="customerBalance"></strong></div>
+    <div class="toolbar"><button id="detailNewOrder" class="btn primary">New Order</button><button id="detailEdit" class="btn secondary">Edit Customer</button></div>
+    <h3>Recent desktop orders (up to 25)</h3><div id="customerHistoryList"></div>
+  </dialog>
   <dialog id="lineDialog">
     <form method="dialog" id="lineForm">
       <div class="dialog-head"><h2 id="lineDialogTitle">Add Item</h2><button value="cancel" class="icon-btn">×</button></div>
@@ -150,6 +177,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="app-v022.js"></script>
+  <script src="app-v030.js"></script>
 </body>
 </html>
