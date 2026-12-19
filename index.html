@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#16111c" />
+  <title>CV Mobile Cloud Beta</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img src="icon-192.png" alt="CV" />
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.2.0</small></div>
+    </div>
+    <div class="status-stack">
+      <span id="cloudBadge" class="status-pill neutral">Not configured</span>
+      <small id="syncText">Local mode</small>
+    </div>
+  </header>
+
+  <main>
+    <section id="inventoryPage" class="page active">
+      <div class="page-head"><div><h1>Inventory</h1><p>Live stock when connected; cached stock when offline.</p></div><button id="refreshBtn" class="btn secondary">Refresh</button></div>
+      <div class="stats">
+        <article><span>Items</span><strong id="itemCount">0</strong></article>
+        <article><span>On Hand</span><strong id="unitCount">0</strong></article>
+        <article><span>Available</span><strong id="availableCount">0</strong></article>
+        <article><span>Low Stock</span><strong id="lowCount">0</strong></article>
+      </div>
+      <div class="filters">
+        <input id="inventorySearch" placeholder="Search SKU, shirt, color, size..." />
+        <select id="stockFilter"><option value="all">All stock</option><option value="available">Available</option><option value="low">Low stock</option><option value="out">Out</option></select>
+      </div>
+      <div id="inventoryList" class="card-list"></div>
+    </section>
+
+    <section id="orderPage" class="page">
+      <div class="page-head"><div><h1>New Order</h1><p id="orderIdText"></p></div><button id="newOrderBtn" class="btn secondary">Clear / New</button></div>
+      <div class="panel">
+        <label>Customer<select id="customerSelect"></select></label>
+        <div class="two"><label>Name<input id="customerName" /></label><label>Phone<input id="customerPhone" inputmode="tel" /></label></div>
+        <label>Email<input id="customerEmail" type="email" /></label>
+        <div class="two"><label>Order Date<input id="orderDate" type="date" /></label><label>Due Date<input id="dueDate" type="date" /></label></div>
+      </div>
+      <div class="panel">
+        <div class="section-title"><h2>Items</h2><div><button id="addInventoryBtn" class="btn">Add Inventory</button><button id="addCustomBtn" class="btn secondary">Custom Line</button></div></div>
+        <div id="orderLines"></div>
+      </div>
+      <div class="panel">
+        <div class="two"><label>Discount<input id="discount" type="number" min="0" step="0.01" /></label><label>Tax Mode<select id="taxMode"><option value="none">No Tax</option><option value="add_to_total">Add Tax</option><option value="included">Tax Included</option></select></label></div>
+        <div class="two"><label>Tax Rate %<input id="taxRate" type="number" min="0" step="0.01" /></label><label>Deposit<input id="deposit" type="number" min="0" step="0.01" /></label></div>
+        <label>Deposit Method<select id="depositMethod"><option>Cash</option><option>Card</option><option>Zelle</option><option>Venmo</option><option>Cash App</option><option>Other</option></select></label>
+        <label>Customer / Order Notes<textarea id="orderNotes" rows="3"></textarea></label>
+        <label>Production Notes<textarea id="productionNotes" rows="3"></textarea></label>
+        <div id="orderSummary" class="summary"></div>
+        <button id="submitOrderBtn" class="btn primary wide">Submit Order</button>
+        <p class="hint">Online orders reserve available stock immediately. Offline orders stay on this tablet until synchronization succeeds.</p>
+      </div>
+    </section>
+
+    <section id="savedPage" class="page">
+      <div class="page-head"><div><h1>Orders</h1><p>Cloud submissions and offline orders waiting to sync.</p></div><button id="syncQueueBtn" class="btn secondary">Sync Pending</button></div>
+      <h2>Waiting on this tablet <span id="pendingCount" class="count-badge">0</span></h2>
+      <div id="pendingOrders" class="card-list"></div>
+      <h2>Recent cloud orders</h2>
+      <div id="cloudOrders" class="card-list"></div>
+    </section>
+
+    <section id="settingsPage" class="page">
+      <div class="page-head"><div><h1>Cloud Settings</h1><p>Connection values stay on this device and are not uploaded to GitHub.</p></div></div>
+      <div class="panel">
+        <h2>Supabase Connection</h2>
+        <label>Project URL<input id="supabaseUrl" placeholder="https://your-project.supabase.co" /></label>
+        <label>Publishable Key<input id="supabaseKey" type="password" placeholder="sb_publishable_..." /></label>
+        <button id="saveCloudConfigBtn" class="btn primary">Save Connection</button>
+        <button id="clearCloudConfigBtn" class="btn danger">Remove Connection</button>
+      </div>
+      <div class="panel">
+        <h2>Sign In</h2>
+        <div id="signedInBox" class="signed-box hidden"><strong id="signedInEmail"></strong><button id="signOutBtn" class="btn secondary">Sign Out</button></div>
+        <div id="signInBox">
+          <label>Email<input id="loginEmail" type="email" autocomplete="username" /></label>
+          <label>Password<input id="loginPassword" type="password" autocomplete="current-password" /></label>
+          <button id="signInBtn" class="btn primary">Sign In</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Bootstrap / Test Cloud</h2>
+        <p class="muted">Until the Windows cloud bridge is installed, you can seed Supabase with your current desktop Mobile Snapshot to test live inventory.</p>
+        <input id="snapshotFile" type="file" accept="application/json,.json" hidden />
+        <button id="importSnapshotBtn" class="btn">Import Desktop Snapshot to Cloud</button>
+        <button id="forceSyncBtn" class="btn secondary">Reload Cloud Data</button>
+      </div>
+      <div class="panel">
+        <h2>Offline</h2>
+        <p id="offlineInfo" class="muted">The app caches inventory/customers and queues orders locally when the internet is unavailable.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="inventoryPage">Inventory</button>
+    <button class="nav-btn" data-page="orderPage">Order</button>
+    <button class="nav-btn" data-page="savedPage">Orders</button>
+    <button class="nav-btn" data-page="settingsPage">Settings</button>
+  </nav>
+
+  <dialog id="lineDialog">
+    <form method="dialog" id="lineForm">
+      <div class="dialog-head"><h2 id="lineDialogTitle">Add Item</h2><button value="cancel" class="icon-btn">×</button></div>
+      <input id="lineIndex" type="hidden" /><input id="lineInventoryId" type="hidden" /><input id="lineDesktopId" type="hidden" />
+      <label>SKU<input id="lineSku" /></label>
+      <label>Description<input id="lineDescription" required /></label>
+      <div class="two"><label>Quantity<input id="lineQuantity" type="number" min="1" step="1" required /></label><label>Price Each<input id="linePrice" type="number" min="0" step="0.01" required /></label></div>
+      <p id="lineAvailability" class="muted"></p>
+      <div class="dialog-actions"><button value="cancel" class="btn secondary">Cancel</button><button id="saveLineBtn" value="default" class="btn primary">Save Line</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="inventoryPicker">
+    <div class="dialog-head"><h2>Choose Inventory</h2><button id="closePickerBtn" class="icon-btn">×</button></div>
+    <input id="pickerSearch" placeholder="Search inventory..." />
+    <div id="pickerList" class="picker-list"></div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
