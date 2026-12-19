@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v031.css" />
+  <link rel="stylesheet" href="styles-v040.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.3.1</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.4.0</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -56,17 +56,21 @@
         <label>Customer / Order Notes<textarea id="orderNotes" rows="3"></textarea></label>
         <label>Production Notes<textarea id="productionNotes" rows="3"></textarea></label>
         <div id="orderSummary" class="summary"></div>
+        <label class="invoice-option"><input type="checkbox" id="invoiceOnSubmit"/> <span>Create a PDF invoice with this order<small>Owner/admin only. Sync the PC business profile once before using; offline orders finish when connected.</small></span></label>
         <button id="submitOrderBtn" class="btn primary wide">Submit Order</button>
         <p class="hint">Online orders reserve available stock immediately. Offline orders stay on this tablet until synchronization succeeds.</p>
       </div>
     </section>
 
     <section id="savedPage" class="page">
-      <div class="page-head"><div><h1>Orders</h1><p>Cloud submissions and offline orders waiting to sync.</p></div><button id="syncQueueBtn" class="btn secondary">Sync Pending</button></div>
+      <div class="page-head"><div><h1>Orders</h1><p>Cloud orders, PDF invoices and offline orders waiting to sync.</p></div><button id="syncQueueBtn" class="btn secondary">Refresh / Sync</button></div>
       <h2>Waiting on this tablet <span id="pendingCount" class="count-badge">0</span></h2>
       <div id="pendingOrders" class="card-list"></div>
       <h2>Recent cloud orders</h2>
       <div id="cloudOrders" class="card-list"></div>
+      <h2>Invoice history</h2>
+      <input id="invoiceSearch" placeholder="Search invoice number…" aria-label="Search invoices"/>
+      <div id="invoiceHistory" class="card-list"></div>
     </section>
 
     <section id="purchasePage" class="page">
@@ -158,6 +162,12 @@
     <div class="toolbar"><button id="detailNewOrder" class="btn primary">New Order</button><button id="detailEdit" class="btn secondary">Edit Customer</button></div>
     <h3>Recent desktop orders (up to 25)</h3><div id="customerHistoryList"></div>
   </dialog>
+  <dialog id="invoiceDialog">
+    <div class="dialog-head"><h2>Invoice</h2><button id="closeInvoiceBtn" class="icon-btn" aria-label="Close">×</button></div>
+    <div class="invoice-heading"><strong id="invoiceDialogNumber">Invoice</strong><p id="invoiceDialogStatus" role="status" aria-live="polite"></p></div>
+    <p id="invoiceDialogHint" class="hint">The PDF uses your customer-facing business profile.</p>
+    <div class="toolbar"><button id="invoiceRefreshBtn" class="btn secondary">Check / Retry</button><button id="invoiceDownloadBtn" class="btn secondary" disabled>Open / Save PDF</button><button id="invoiceShareBtn" class="btn primary" disabled>Share PDF</button></div>
+  </dialog>
   <dialog id="lineDialog">
     <form method="dialog" id="lineForm">
       <div class="dialog-head"><h2 id="lineDialogTitle">Add Item</h2><button value="cancel" class="icon-btn">×</button></div>
@@ -177,6 +187,7 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="app-v031.js"></script>
+  <script src="invoice-pdf-v040.js"></script>
+  <script src="app-v040.js"></script>
 </body>
 </html>
