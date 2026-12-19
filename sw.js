@@ -1,5 +1,5 @@
-const CACHE='cv-mobile-cloud-beta-v030';
-const CORE=['./','./index.html','./styles-v030.css','./app-v030.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./watermark.png'];
+const CACHE='cv-mobile-cloud-beta-v031';
+const CORE=['./','./index.html','./styles-v031.css','./app-v031.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./watermark.png'];
 const SUPABASE_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
