@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v040.css" />
+  <link rel="stylesheet" href="styles-v050.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.4.0</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.5.0</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -86,11 +86,26 @@
         <div class="two"><label>Tax ($)<input id="purchaseTax" type="number" min="0" step="0.01" value="0" /></label><label>Shipping ($)<input id="purchaseShipping" type="number" min="0" step="0.01" value="0" /></label></div>
         <label>Discount ($)<input id="purchaseDiscount" type="number" min="0" step="0.01" value="0" /></label>
         <label>Notes<textarea id="purchaseNotes" rows="2" placeholder="New item brand, color, size…"></textarea></label>
+        <div class="receipt-panel">
+          <h3>Receipt photo (optional)</h3>
+          <p class="hint">Take a photo or select a picture. Check that all amounts are readable before sending.</p>
+          <div class="receipt-actions">
+            <button type="button" id="takeReceipt" class="btn secondary">Take Photo</button>
+            <button type="button" id="chooseReceipt" class="btn secondary">Choose Photo</button>
+          </div>
+          <input type="file" id="receiptCamera" accept="image/*" capture="environment" class="hidden" />
+          <input type="file" id="receiptPicker" accept="image/*" class="hidden" />
+          <div id="receiptPreviewBox" class="hidden">
+            <img id="receiptPreview" alt="Receipt preview" />
+          </div>
+          <button type="button" id="removeReceipt" class="btn secondary hidden">Remove Photo</button>
+          <p id="receiptMessage" class="hint" role="status" aria-live="polite"></p>
+        </div>
         <div id="purchaseTotal" class="summary">Total: $0.00</div><p id="purchaseMessage" class="purchase-message hidden" role="status" aria-live="polite"></p>
         <button id="submitPurchase" class="btn primary wide">Submit for PC Approval</button>
         <p class="hint">For a new SKU, add the new inventory item with zero stock on the PC before approving. Purchases require an internet connection.</p>
       </div>
-      <div id="purchaseRetryPanel" class="panel hidden"><h2>Unconfirmed purchase</h2><p class="muted">Your request is saved on this phone. Retry the same request to avoid duplicates.</p><p id="purchaseRetryMessage" class="purchase-message hidden" role="status" aria-live="polite"></p><button id="retryPurchase" class="btn primary">Retry submission</button></div>
+      <div id="purchaseRetryPanel" class="panel hidden"><h2>Unconfirmed purchase</h2><p class="muted">Your request is saved on this phone. Retry the same request to avoid duplicates.</p><p id="receiptRetryHint" class="hint"></p><p id="purchaseRetryMessage" class="purchase-message hidden" role="status" aria-live="polite"></p><button id="retryPurchase" class="btn primary">Retry submission</button></div>
       <h2>Recent purchase requests</h2>
       <div id="purchaseHistory" class="card-list"></div>
     </section>
@@ -187,7 +202,7 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="invoice-pdf-v040.js"></script>
-  <script src="app-v040.js"></script>
+  <script src="invoice-pdf-v050.js"></script>
+  <script src="app-v050.js"></script>
 </body>
 </html>
