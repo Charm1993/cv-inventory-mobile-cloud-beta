@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v050.css" />
+  <link rel="stylesheet" href="styles-v060.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.5.0</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.6.0</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -73,13 +73,23 @@
       <div id="invoiceHistory" class="card-list"></div>
     </section>
 
+    <section id="supplyPage" class="page">
+      <div class="page-head"><div><h1>Supplies</h1><p>Production materials, separate from sellable inventory.</p></div><button id="refreshSupplies" class="btn secondary">Refresh</button></div>
+      <div class="stats supply-stats"><article><span>Tracked supplies</span><strong id="supplyCount">—</strong></article><article><span>Low / out</span><strong id="supplyLow">—</strong></article><article><span>Awaiting PC</span><strong id="supplyPendingCount">—</strong></article></div>
+      <div class="filters"><input id="supplySearch" placeholder="Search name, SKU, category…" aria-label="Search supplies"/><select id="supplyFilter" aria-label="Filter supplies"><option value="all">All supplies</option><option value="low">Low / out of stock</option></select></div>
+      <p id="supplyMessage" class="hint" role="status"></p>
+      <div id="supplyList" class="card-list"></div>
+      <p class="hint">Create and adjust supply definitions on the PC. Open Container moves one reserve unit into use; Mark Empty removes an in-use unit. For quantity supplies, record the amount used. Actions require internet and are confirmed by the PC.</p>
+    </section>
     <section id="purchasePage" class="page">
       <div class="page-head"><div><h1>Purchases</h1><p>Send purchases to your PC for approval before inventory changes.</p></div><button id="refreshPurchases" class="btn secondary">Refresh</button></div>
       <div class="panel" id="purchaseFormPanel">
         <label>Vendor<input id="purchaseVendor" placeholder="Michaels, supplier…" /></label>
         <div class="two"><label>Date<input id="purchaseDate" type="date" /></label><label>Receipt / invoice #<input id="purchaseInvoice" /></label></div>
-        <label>Existing inventory item<select id="purchasePicker"></select></label>
-        <div class="two"><label>SKU<input id="purchaseSku" placeholder="Required for new items" /></label><label>Description<input id="purchaseDescription" /></label></div>
+        <label>Purchase line type<select id="purchaseKind"><option value="inventory">Sellable inventory</option><option value="supply">Tracked production supply</option><option value="expense">Untracked business expense</option><option value="equipment">Equipment</option></select></label>
+        <label id="purchasePickerLabel">Existing stock item<select id="purchasePicker"></select></label>
+        <label id="purchaseCategoryLabel" class="hidden">Expense category<input id="purchaseCategory" placeholder="Printing Supplies, Tools, Office…" /></label>
+        <div class="two"><label id="purchaseSkuLabel">SKU<input id="purchaseSku" placeholder="Required for new items" /></label><label>Description<input id="purchaseDescription" /></label></div>
         <div class="two"><label>Quantity<input id="purchaseQty" type="number" min="1" step="1" value="1" /></label><label>Unit cost<input id="purchaseCost" type="number" min="0" step="0.01" /></label></div>
         <button id="addPurchaseLine" class="btn secondary">Add Purchase Line</button>
         <div id="purchaseLines"></div><p id="purchaseLineHint" class="hint" role="status">Add each item as a purchase line before submitting.</p>
@@ -103,7 +113,7 @@
         </div>
         <div id="purchaseTotal" class="summary">Total: $0.00</div><p id="purchaseMessage" class="purchase-message hidden" role="status" aria-live="polite"></p>
         <button id="submitPurchase" class="btn primary wide">Submit for PC Approval</button>
-        <p class="hint">For a new SKU, add the new inventory item with zero stock on the PC before approving. Purchases require an internet connection.</p>
+        <p class="hint">For new inventory or tracked supply SKUs, create the item with zero stock on the PC before approval. Expenses and equipment do not need a SKU. Purchases require internet.</p>
       </div>
       <div id="purchaseRetryPanel" class="panel hidden"><h2>Unconfirmed purchase</h2><p class="muted">Your request is saved on this phone. Retry the same request to avoid duplicates.</p><p id="receiptRetryHint" class="hint"></p><p id="purchaseRetryMessage" class="purchase-message hidden" role="status" aria-live="polite"></p><button id="retryPurchase" class="btn primary">Retry submission</button></div>
       <h2>Recent purchase requests</h2>
@@ -151,6 +161,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-page="inventoryPage">Inventory</button>
+    <button class="nav-btn" data-page="supplyPage">Supplies</button>
     <button class="nav-btn" data-page="orderPage">Order</button>
     <button class="nav-btn" data-page="savedPage">Orders</button>
     <button class="nav-btn" data-page="purchasePage">Purchases</button>
@@ -202,7 +213,7 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="invoice-pdf-v050.js"></script>
-  <script src="app-v050.js"></script>
+  <script src="invoice-pdf-v060.js"></script>
+  <script src="app-v060.js"></script>
 </body>
 </html>
