@@ -1,5 +1,5 @@
-const CACHE='cv-mobile-cloud-beta-v060';
-const CORE=['./','./index.html','./styles-v060.css','./app-v060.js','./invoice-pdf-v060.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./watermark.png'];
+const CACHE='cv-mobile-cloud-beta-v070';
+const CORE=['./','./index.html','./styles-v070.css','./app-v070.js','./invoice-pdf-v070.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./watermark.png','./reset-password.html','./password-v070.js'];
 const SUPABASE_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
@@ -11,7 +11,7 @@ self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);
-  if(url.hostname.endsWith('.supabase.co')) return; // never cache live API responses
+  if(url.hostname.endsWith('.supabase.co') || url.pathname.endsWith('/reset-password.html')) return; // never cache live API responses
   event.respondWith((async()=>{
     const cached=await caches.match(event.request);
     try{

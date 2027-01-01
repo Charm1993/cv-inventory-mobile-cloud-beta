@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v060.css" />
+  <link rel="stylesheet" href="styles-v070.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.6.0</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.7.0</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -22,7 +22,19 @@
   </header>
 
   <main>
-    <section id="inventoryPage" class="page active">
+    <section id="dashboardPage" class="page active">
+      <div class="page-head"><div><h1>Dashboard</h1><p id="dashboardStatus" role="status">Sign in to load your shop reminders.</p></div><button id="refreshDashboard" class="btn secondary">Refresh</button></div>
+      <div class="dashboard-grid">
+        <button class="dashboard-tile" data-target="savedPage"><span>Mobile orders awaiting PC</span><strong id="dashPending">—</strong></button>
+        <button class="dashboard-tile" data-target="purchasePage"><span>Purchases awaiting review</span><strong id="dashPurchases">—</strong></button>
+        <button class="dashboard-tile" data-target="savedPage"><span>Mobile orders marked Ready</span><strong id="dashReady">—</strong></button>
+        <button class="dashboard-tile" data-target="supplyPage"><span>Low / out of supplies</span><strong id="dashSupply">—</strong></button>
+        <button class="dashboard-tile" data-target="inventoryPage"><span>Low / out of blank stock</span><strong id="dashInventory">—</strong></button>
+        <button class="dashboard-tile" data-target="savedPage"><span>Offline orders on this device</span><strong id="dashOffline">—</strong></button>
+      </div>
+      <p class="hint">Order reminders cover mobile-origin orders only. Desktop-only orders remain in CV Inventory on the PC. Offline counts are not treated as live availability.</p>
+    </section>
+    <section id="inventoryPage" class="page">
       <div class="page-head"><div><h1>Inventory</h1><p>Live stock when connected; cached stock when offline.</p></div><button id="refreshBtn" class="btn secondary">Refresh</button></div>
       <div class="stats">
         <article><span>Items</span><strong id="itemCount">0</strong></article>
@@ -144,6 +156,8 @@
           <label>Password<input id="loginPassword" type="password" autocomplete="current-password" /></label>
           <button id="signInBtn" class="btn primary">Sign In</button>
         </div>
+        <div class="toolbar"><a class="btn secondary" href="./reset-password.html">Forgot / Change Password</a></div>
+        <p class="hint">Cloud account password only. Your desktop admin lock is separate.</p>
       </div>
       <div class="panel">
         <h2>Bootstrap / Test Cloud</h2>
@@ -160,7 +174,8 @@
   </main>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-page="inventoryPage">Inventory</button>
+    <button class="nav-btn active" data-page="dashboardPage">Home</button>
+    <button class="nav-btn" data-page="inventoryPage">Inventory</button>
     <button class="nav-btn" data-page="supplyPage">Supplies</button>
     <button class="nav-btn" data-page="orderPage">Order</button>
     <button class="nav-btn" data-page="savedPage">Orders</button>
@@ -213,7 +228,7 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="invoice-pdf-v060.js"></script>
-  <script src="app-v060.js"></script>
+  <script src="invoice-pdf-v070.js"></script>
+  <script src="app-v070.js"></script>
 </body>
 </html>
