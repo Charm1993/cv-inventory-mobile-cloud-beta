@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v070.css" />
+  <link rel="stylesheet" href="styles-v080.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.7.0</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.8.0</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -120,6 +120,7 @@
           <div id="receiptPreviewBox" class="hidden">
             <img id="receiptPreview" alt="Receipt preview" />
           </div>
+          <button type="button" id="scanReceipt" class="btn secondary hidden">Scan receipt / OCR</button>
           <button type="button" id="removeReceipt" class="btn secondary hidden">Remove Photo</button>
           <p id="receiptMessage" class="hint" role="status" aria-live="polite"></p>
         </div>
@@ -221,6 +222,23 @@
     </form>
   </dialog>
 
+  <dialog id="receiptOCRDialog">
+    <div class="dialog-head"><h2>Smart receipt scanner</h2><button id="closeReceiptOCR" class="icon-btn" aria-label="Close scanner">×</button></div>
+    <p class="hint">Read the attached receipt on this device. Verify text, prices and matches; this only creates a purchase draft.</p>
+    <div class="ocr-preview"><canvas id="ocrPreview" aria-label="Zoomed receipt preview"></canvas></div>
+    <label>Preview zoom <input type="range" id="ocrZoom" min="1" max="4" step="0.25" value="1"></label>
+    <div class="two"><label>Horizontal pan<input type="range" id="ocrPanX" min="0" max="100" value="50"></label><label>Vertical pan<input type="range" id="ocrPanY" min="0" max="100" value="50"></label></div>
+    <label class="ocr-check"><input id="ocrCrop" type="checkbox"> OCR zoomed region only (full receipt stays attached)</label>
+    <button id="runReceiptOCR" class="btn primary wide">Read receipt locally</button>
+    <p class="hint" id="ocrProgress" role="status" aria-live="polite"></p>
+    <label>Raw text (check or correct)<textarea id="ocrRaw" rows="5" placeholder="SKU A123 Black T-shirt 2 x $3.29 = $6.58"></textarea></label>
+    <div class="toolbar"><button id="ocrReparse" class="btn secondary">Re-parse text</button><button id="ocrSelectAll" class="btn secondary">Select all</button></div>
+    <p id="ocrWarnings" class="ocr-warnings" role="status"></p>
+    <div id="ocrCandidates"></div>
+    <label class="ocr-check"><input id="ocrFees" type="checkbox"> Apply detected tax, shipping and discount</label>
+    <label class="ocr-check"><input id="ocrVerified" type="checkbox"> I verified selected lines and amounts against the receipt.</label>
+    <button id="ocrApply" class="btn primary wide">Add selected to purchase draft</button>
+  </dialog>
   <dialog id="inventoryPicker">
     <div class="dialog-head"><h2>Choose Inventory</h2><button id="closePickerBtn" class="icon-btn">×</button></div>
     <input id="pickerSearch" placeholder="Search inventory..." />
@@ -228,7 +246,9 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="invoice-pdf-v070.js"></script>
-  <script src="app-v070.js"></script>
+  <script src="invoice-pdf-v080.js"></script>
+  <script src="receipt-ocr-v080.js"></script>
+  <script src="ocr/tesseract.min.js"></script>
+  <script src="app-v080.js"></script>
 </body>
 </html>
