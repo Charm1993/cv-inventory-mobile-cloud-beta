@@ -1,5 +1,5 @@
-const CACHE='cv-mobile-cloud-beta-v082';
-const CORE=['./','./index.html','./styles-v082.css','./app-v082.js','./invoice-pdf-v082.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./watermark.png','./reset-password.html','./password-v082.js','./receipt-ocr-v082.js','./ocr/tesseract.min.js','./ocr/worker.min.js'];
+const CACHE='cv-mobile-cloud-beta-v083';
+const CORE=['./','./index.html','./styles-v083.css','./app-v083.js','./invoice-pdf-v083.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./watermark.png','./reset-password.html','./password-v083.js','./receipt-ocr-v083.js','./ocr/tesseract.min.js','./ocr/worker.min.js','./receipt-pdf-v083.js','./pdf/pdf.min.mjs','./pdf/pdf.worker.min.mjs'];
 const SUPABASE_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);

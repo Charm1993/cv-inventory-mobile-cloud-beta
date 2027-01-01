@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v082.css" />
+  <link rel="stylesheet" href="styles-v083.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.8.2</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.8.3</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -113,10 +113,10 @@
           <p class="hint">Take a photo or select a picture. Check that all amounts are readable before sending.</p>
           <div class="receipt-actions">
             <button type="button" id="takeReceipt" class="btn secondary">Take Photo</button>
-            <button type="button" id="chooseReceipt" class="btn secondary">Choose Photo</button>
+            <button type="button" id="chooseReceipt" class="btn secondary">Choose Photo / PDF</button>
           </div>
           <input type="file" id="receiptCamera" accept="image/*" capture="environment" class="hidden" />
-          <input type="file" id="receiptPicker" accept="image/*" class="hidden" />
+          <input type="file" id="receiptPicker" accept="image/*,application/pdf,.pdf" class="hidden" />
           <div id="receiptPreviewBox" class="hidden">
             <img id="receiptPreview" alt="Receipt preview" />
           </div>
@@ -225,7 +225,7 @@
   <dialog id="receiptOCRDialog">
     <div class="dialog-head"><h2>Smart receipt scanner</h2><button id="closeReceiptOCR" class="icon-btn" aria-label="Close scanner">×</button></div>
     <p class="hint">Read the attached receipt on this device. Verify text, prices and matches; this only creates a purchase draft.</p>
-    <div class="ocr-preview"><canvas id="ocrPreview" aria-label="Zoomed receipt preview"></canvas></div>
+    <div class="toolbar hidden" id="ocrPages"><button id="ocrPrev" class="btn secondary" type="button">‹ Page</button><span id="ocrPage">Page 1 / 1</span><button id="ocrNext" class="btn secondary" type="button">Page ›</button><label class="ocr-check"><input id="ocrForce" type="checkbox"> Force OCR on shown PDF page</label></div><div class="ocr-preview"><canvas id="ocrPreview" aria-label="Zoomed receipt preview"></canvas></div>
     <label>Preview zoom <input type="range" id="ocrZoom" min="1" max="4" step="0.25" value="1"></label>
     <div class="two"><label>Horizontal pan<input type="range" id="ocrPanX" min="0" max="100" value="50"></label><label>Vertical pan<input type="range" id="ocrPanY" min="0" max="100" value="50"></label></div>
     <label class="ocr-check"><input id="ocrCrop" type="checkbox"> OCR zoomed region only (full receipt stays attached)</label>
@@ -255,9 +255,10 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="invoice-pdf-v082.js"></script>
-  <script src="receipt-ocr-v082.js"></script>
+  <script src="invoice-pdf-v083.js"></script>
+  <script src="receipt-ocr-v083.js"></script>
+  <script src="receipt-pdf-v083.js"></script>
   <script src="ocr/tesseract.min.js"></script>
-  <script src="app-v082.js"></script>
+  <script src="app-v083.js"></script>
 </body>
 </html>
