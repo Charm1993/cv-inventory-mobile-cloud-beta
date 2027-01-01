@@ -7,13 +7,13 @@
   <title>CV Mobile Cloud Beta</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
-  <link rel="stylesheet" href="styles-v080.css" />
+  <link rel="stylesheet" href="styles-v081.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
       <img src="icon-192.png" alt="CV" />
-      <div><strong>CV Mobile</strong><small>Cloud Beta v0.8.0</small></div>
+      <div><strong>CV Mobile</strong><small>Cloud Beta v0.8.1</small></div>
     </div>
     <div class="status-stack">
       <span id="cloudBadge" class="status-pill neutral">Not configured</span>
@@ -231,10 +231,19 @@
     <label class="ocr-check"><input id="ocrCrop" type="checkbox"> OCR zoomed region only (full receipt stays attached)</label>
     <button id="runReceiptOCR" class="btn primary wide">Read receipt locally</button>
     <p class="hint" id="ocrProgress" role="status" aria-live="polite"></p>
+    <label>OCR reading (switch to compare)<select id="ocrPass"><option>Manual text</option></select></label>
     <label>Raw text (check or correct)<textarea id="ocrRaw" rows="5" placeholder="SKU A123 Black T-shirt 2 x $3.29 = $6.58"></textarea></label>
     <div class="toolbar"><button id="ocrReparse" class="btn secondary">Re-parse text</button><button id="ocrSelectAll" class="btn secondary">Select all</button></div>
     <p id="ocrWarnings" class="ocr-warnings" role="status"></p>
     <div id="ocrCandidates"></div>
+    <details id="ocrManual"><summary>Add a verified item / correct an incomplete item</summary>
+      <p class="hint">Enter the actual quantity and amounts from the original receipt. Use for online receipts that do not show a SKU, or unclear retail rows.</p>
+      <label>Printed SKU / barcode (optional)<input id="ocrManualSku"></label>
+      <label>Description<input id="ocrManualDesc"></label>
+      <label>Confirmed whole quantity<input id="ocrManualQty" type="number" min="1" step="1"></label>
+      <div class="two"><label>Actual unit price ($)<input id="ocrManualCost" inputmode="decimal"></label><label>Printed line total ($)<input id="ocrManualTotal" inputmode="decimal"></label></div>
+      <button id="ocrManualAdd" class="btn secondary wide">Add corrected line</button>
+    </details>
     <label class="ocr-check"><input id="ocrFees" type="checkbox"> Apply detected tax, shipping and discount</label>
     <label class="ocr-check"><input id="ocrVerified" type="checkbox"> I verified selected lines and amounts against the receipt.</label>
     <button id="ocrApply" class="btn primary wide">Add selected to purchase draft</button>
@@ -246,9 +255,9 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="invoice-pdf-v080.js"></script>
-  <script src="receipt-ocr-v080.js"></script>
+  <script src="invoice-pdf-v081.js"></script>
+  <script src="receipt-ocr-v081.js"></script>
   <script src="ocr/tesseract.min.js"></script>
-  <script src="app-v080.js"></script>
+  <script src="app-v081.js"></script>
 </body>
 </html>

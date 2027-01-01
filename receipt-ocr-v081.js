@@ -1,0 +1,67 @@
+/* Receipt candidate parser. Never guesses missing quantities, costs or SKU. */
+(function(root){
+  'use strict';
+  const MONEY='\\$?([0-9]{1,7}(?:\\.[0-9]{2}))';
+  const LINE=new RegExp('^(.+?)\\s+(?:QTY\\s*[:=]?\\s*)?([1-9][0-9]{0,4})\\s*(?:[xX×]|@|EA\\s*@)\\s*'+MONEY+'\\s*(?:=\\s*|TOTAL\\s*[:=]?\\s*)?'+MONEY+'\\s*$','i');
+  const SKU=/^(?:SKU\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9_.-]{0,79})|((?=[A-Za-z0-9_.-]*[0-9-])[A-Za-z0-9][A-Za-z0-9_.-]{2,79}))(?:\s+|$)/i;
+  const TOTAL=new RegExp('^(SUB\\s*TOTAL|ITEM\\(S\\)\\s*SUBTOTAL|ITEMS?\\s+SUBTOTAL|TOTAL BEFORE TAX|SALES\\s+TAX(?:\\s+[0-9]+(?:\\.[0-9]+)?\\s*%)?|ESTIMATED TAX(?: TO BE COLLECTED)?|TAX|SHIPPING(?:\\s*&\\s*HANDLING)?|FREE SHIPPING|SHIPPING DISCOUNT|DISCOUNT|GRAND\\s+TOTAL|TOTAL(?:\\s+PAID)?|AMOUNT\\s+DUE)\\s*[:=]?\\s*(-?)'+MONEY+'\\s*$','i');
+  const PRODUCT=new RegExp('^(.+?\\S)\\s+([0-9]{8,14})(?:\\s+'+MONEY+')?\\s*$');
+  const DETAIL=new RegExp('^(?:(?:REG|REGULAR)\\s+'+MONEY+'\\s+)?(?:QTY\\s*[:=]?\\s*)?([1-9][0-9]{0,4})(?:\\.0+)?\\s*(?:@|[xX×])\\s*'+MONEY+'\\s*(?:=\\s*'+MONEY+')?\\s*$','i');
+  const NOISY=/^(.+?\S)\s+([0-9]{8,14})\s+(.+)$/;
+  const EXCLUDE=/^(?:ORDER\b|INVOICE\b|ACCOUNT\b|CARD\b|PAYMENT\b|AUTH(?:ORIZATION)?\b|APPROVAL\b|TRANSACTION\b|SUBTOTAL\b|TOTAL\b|TAX\b|SALES\s+TAX\b|SHIPPING\b|DISCOUNT\b|YOU SAVED\b|ITEM INFORMATION\b|PURCHASE SUMMARY\b)/i;
+  const cents=s=>Math.round(Number(s)*100);
+  function parse(text){
+    const result={lines:[],fees:{},warnings:[],unparsed:[],hints:[]},f=result.fees,credits=[];
+    let shippingSeen=false;
+    const src=String(text).split(/\r?\n/).slice(0,500).map((raw,i)=>({raw,n:i+1,line:raw.trim().replace(/\s+/g,' ')})).filter(x=>x.line);
+    const fee=(k,v,n)=>{if(Object.hasOwn(f,k)){result.warnings.push('Line '+n+': repeated '+k+'; verify manually.');f[k]=null;}else f[k]=v;};
+    const add=(sku,description,quantity,unit_cents,total_cents,raw,n)=>{
+      if(unit_cents>10000000||quantity*unit_cents!==total_cents){result.warnings.push('Line '+n+': quantity × unit price differs from printed total; not imported.');result.unparsed.push(raw);return;}
+      if(!sku)result.warnings.push('Line '+n+': no explicit SKU; choose item manually.');
+      result.lines.push({sku,description:description||sku,quantity,unit_cents,total_cents,raw});
+    };
+    for(let i=0;i<src.length;i++){
+      const {n,raw,line}=src[i];let m=TOTAL.exec(line);
+      if(m){
+        const name=m[1].toLowerCase().replace(/ /g,''),val=cents(m[3]);let k;
+        if(['freeshipping','shippingdiscount'].includes(name)){credits.push(m[2]?val:null);continue;}
+        if(name==='totalbeforetax')continue;
+        if(name.startsWith('salestax')||name.startsWith('estimatedtax')||name==='tax')k='tax';
+        else if(['subtotal','item(s)subtotal','itemsubtotal','itemssubtotal'].includes(name))k='subtotal';
+        else if(name.startsWith('shipping')){k='shipping';shippingSeen=true;}
+        else if(name==='discount')k='discount';else k='total';
+        if(m[2]&&k!=='discount'){f[k]=null;result.warnings.push('Line '+n+': negative '+k+'; verify manually.');}else fee(k,val,n);
+        continue;
+      }
+      m=LINE.exec(line);
+      if(m&&!EXCLUDE.test(line)){
+        const id=SKU.exec(m[1]),sku=id?(id[1]||id[2]):'',description=(id?m[1].slice(id[0].length):m[1]).trim();
+        add(sku,description,Number(m[2]),cents(m[3]),cents(m[4]),raw,n);continue;
+      }
+      const product=!EXCLUDE.test(line)&&PRODUCT.exec(line),noisy=!EXCLUDE.test(line)&&NOISY.exec(line);
+      if(product||noisy){
+        const detail=src[i+1]&&DETAIL.exec(src[i+1].line),[,desc,barcode]=product||noisy;
+        if(product&&detail){
+          const qty=Number(detail[2]),unit=cents(detail[3]),explicit=detail[4]?cents(detail[4]):null,ext=product[3]?cents(product[3]):explicit;
+          if(ext!==null&&(explicit===null||explicit===ext)&&qty*unit===ext&&unit<=10000000){add(barcode,desc,qty,unit,ext,raw+'\n'+src[i+1].raw,n);i++;continue;}
+        }
+        result.hints.push({sku:barcode,description:desc,raw:raw+(detail?'\n'+src[i+1].raw:'')});
+      }
+      result.unparsed.push(raw);
+    }
+    if(credits.length){
+      if(!shippingSeen||f.shipping==null||credits.length!==1||credits[0]==null||credits[0]>f.shipping){f.shipping=null;result.warnings.push('Shipping credit unclear; verify net shipping manually.');}
+      else f.shipping-=credits[0];
+    }
+    const sub=result.lines.reduce((sum,l)=>sum+l.total_cents,0);
+    if(f.subtotal!=null&&f.subtotal!==sub)result.warnings.push('Parsed items do not match printed subtotal.');
+    if(f.total!=null&&f.total!==sub+(f.tax||0)+(f.shipping||0)-(f.discount||0))result.warnings.push('Parsed items and fees do not reconcile with printed total.');
+    if(f.total==null)result.warnings.push('No unambiguous printed total; verify manually.');
+    if(result.hints.length)result.warnings.push('Incomplete receipt items need correction. Use the item hints below; do not guess missing quantities or prices.');
+    if(result.unparsed.length)result.warnings.push(result.unparsed.length+' non-empty line(s) not parsed; inspect raw text.');
+    if(!result.lines.length)result.warnings.push('No fully evidenced quantity / unit cost / line total rows. Correct raw text or enter manually.');
+    result.subtotal=sub;return result;
+  }
+  root.CVReceiptOCR={parse};
+  if(typeof module!=='undefined')module.exports={parse};
+})(typeof globalThis!=='undefined'?globalThis:this);
